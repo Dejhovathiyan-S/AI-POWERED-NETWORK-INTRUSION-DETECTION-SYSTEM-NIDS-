@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered Network Intrusion Detection System (NIDS)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+        }
+        .code-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans selection:bg-indigo-500 selection:text-white" onload="scanNetwork(); fetchLogs(); fetchSites();">
+
+    <div class="container mx-auto p-6 max-w-6xl">
+        <!-- HEADER -->
+        <header class="mb-8 text-center border-b border-slate-800 pb-6">
+            <div class="inline-block bg-indigo-500/10 text-indigo-400 text-xs px-3 py-1 rounded-full border border-indigo-500/20 mb-3 tracking-widest uppercase font-semibold">
+                🛡️ Enterprise Security Console
+            </div>
+            <h1 class="text-4xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400">
+                AI-Powered Network Intrusion Detection System (NIDS)
+            </h1>
+            <p class="text-slate-400 text-sm mt-2">Autonomous Threat Analysis, Gateway Monitoring & Capture Verification</p>
+            
+            <div class="mt-4 flex flex-wrap justify-center gap-6 text-xs bg-slate-900/60 inline-block p-3 rounded-lg border border-slate-800/80 shadow-md">
+                <p class="text-slate-400">Target Wifi: <span id="wifiName" class="font-bold text-indigo-400">Scanning...</span></p>
+                <p class="text-slate-400">Gateway IP: <span id="deviceIp" class="font-bold text-indigo-400">Scanning...</span></p>
+                <p class="text-slate-400">Adapter MAC: <span id="deviceMac" class="font-bold text-indigo-400">Scanning...</span></p>
+            </div>
+        </header>
+
+        <!-- NIDS AI SECURITY DASHBOARD BANNER -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <!-- NIDS System Status -->
+            <div class="bg-slate-900/60 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 shadow-lg flex flex-col justify-between">
+                <span class="text-xs text-slate-500 font-bold tracking-wider uppercase">NIDS Guard Status</span>
+                <div class="flex items-center gap-2 mt-2">
+                    <span id="nidsStatusIndicator" class="h-3 w-3 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="nidsStatusText" class="text-base font-bold text-emerald-400">ACTIVE & SECURE</span>
+                </div>
+            </div>
+            <!-- Scanned Requests -->
+            <div class="bg-slate-900/60 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 shadow-lg flex flex-col justify-between">
+                <span class="text-xs text-slate-500 font-bold tracking-wider uppercase">Inspected Requests</span>
+                <span id="inspectedCount" class="text-2xl font-extrabold text-white mt-1">0</span>
+            </div>
+            <!-- Blocked Attacks -->
+            <div class="bg-slate-900/60 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 shadow-lg flex flex-col justify-between">
+                <span class="text-xs text-slate-500 font-bold tracking-wider uppercase">Blocked Intrusions</span>
+                <span id="blockedCount" class="text-2xl font-extrabold text-red-500 mt-1">0</span>
+            </div>
+            <!-- Active Network Mode -->
+            <div class="bg-slate-900/60 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 shadow-lg flex flex-col justify-between">
+                <span class="text-xs text-slate-500 font-bold tracking-wider uppercase">Network Security Mode</span>
+                <span id="activeVectorText" class="text-sm font-bold text-indigo-400 mt-2">Checking vector...</span>
+            </div>
+        </div>
+
+        <!-- MAIN LAYOUT -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <!-- 1. Identity Box -->
+            <div class="bg-slate-900/50 p-6 rounded-xl border border-slate-800 shadow-md">
+                <h2 class="text-lg font-bold mb-4 text-indigo-400 flex items-center gap-2">
+                    🔑 <span>1. Security Identity</span>
+                </h2>
+                <p class="text-xs text-slate-400 mb-4">Choose a credential block to sign and authenticate outbound requests through the firewall.</p>
+                
+                <select id="userSelect" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-slate-200 mb-6 text-sm focus:border-indigo-500 focus:outline-none">
+                    <option value="" disabled selected>-- Select Identity --</option>
+                    {% for name, token in tokens.items() %}
+                        <option value="{{ token }}">{{ name.upper() }}</option>
+                    {% endfor %}
+                </select>
+
+                <div id="networkStatusBox" class="w-full bg-slate-950 border border-slate-850 rounded-lg p-4 flex flex-col justify-center items-center">
+                    <span id="networkText" class="text-xs font-mono text-yellow-400 mb-3">Scanning network interface...</span>
+                    <button onclick="scanNetwork()" class="text-[10px] bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded text-slate-300 font-semibold transition">
+                        Force Scan Adapter
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Web Explorer & Attack Simulator -->
+            <div class="bg-slate-900/50 p-6 rounded-xl border border-slate-800 shadow-md md:col-span-2">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-indigo-400">🌐 2. Web Inspector & Attack Simulator</h2>
+                        <p class="text-xs text-slate-400">Inspect outbound URLs or simulate common network attack vectors below.</p>
+                    </div>
+                    <button onclick="autoDiscover()" class="bg-emerald-600 hover:bg-emerald-500 text-xs px-3 py-2 font-bold rounded-lg transition shadow-lg shrink-0">
+                        📡 Run Discovery Scan
+                    </button>
+                </div>
+                
+                <div class="flex gap-2 mb-4">
+                    <input type="text" id="urlInput" placeholder="e.g. google.com OR payload like: index.php?id=1' UNION SELECT..." class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-slate-200 text-sm focus:border-indigo-500 focus:outline-none">
+                    <button onclick="visitRealSite()" class="bg-indigo-600 hover:bg-indigo-500 px-5 text-sm font-bold rounded-lg transition shadow-md">Inspect</button>
+                </div>
+
+                <!-- Threat Quick simulator tags -->
+                <div class="flex flex-wrap gap-2 items-center mb-4">
+                    <span class="text-xs text-slate-500">Attack Templates:</span>
+                    <button onclick="loadPayload('google.com/?q=\' UNION SELECT * FROM users--')" class="text-[10px] bg-red-950/30 hover:bg-red-900/20 text-red-400 border border-red-900/30 px-2 py-0.5 rounded transition">SQL Injection</button>
+                    <button onclick="loadPayload('youtube.com/?search=<script>alert(1)</script>')" class="text-[10px] bg-red-950/30 hover:bg-red-900/20 text-red-400 border border-red-900/30 px-2 py-0.5 rounded transition">XSS Scripting</button>
+                    <button onclick="loadPayload('netflix.com/../../etc/passwd')" class="text-[10px] bg-red-950/30 hover:bg-red-900/20 text-red-400 border border-red-900/30 px-2 py-0.5 rounded transition">Path Traversal</button>
+                    <button onclick="loadPayload('google.com/setup.py')" class="text-[10px] bg-yellow-950/30 hover:bg-yellow-900/20 text-yellow-400 border border-yellow-900/30 px-2 py-0.5 rounded transition">Admin Probe</button>
+                </div>
+
+                <div id="console" class="text-slate-300 h-28 overflow-y-auto bg-slate-950 p-3 rounded font-mono text-xs border border-slate-850 code-font">
+                    > Console operational... NIDS analysis active.<br>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Discovered Sites Database -->
+            <div class="bg-slate-900/50 p-6 rounded-xl border border-slate-800 shadow-md">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-bold text-emerald-400">🧠 Discovered Site Matrix</h2>
+                    <button onclick="fetchSites()" class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded text-slate-300 transition">Refresh</button>
+                </div>
+                <p class="text-xs text-slate-400 mb-3">Dynamically mapped domains and verified network connection profiles.</p>
+                <div id="sitesDirectory" class="h-64 overflow-y-auto bg-slate-950 border border-slate-900 rounded-lg p-2 text-xs code-font">
+                    <!-- Learned sites injected here -->
+                </div>
+            </div>
+
+            <!-- Traffic Logs -->
+            <div class="bg-slate-900/50 p-6 rounded-xl border border-slate-800 shadow-md">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-bold text-indigo-455 text-indigo-400">📊 NIDS Live Log Inspector</h2>
+                    <button onclick="fetchLogs()" class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded text-slate-300 transition">Refresh</button>
+                </div>
+                <p class="text-xs text-slate-400 mb-3">Real-time inspection of inbound and outbound request status, payload, and threat classification.</p>
+                <div class="overflow-x-auto h-64 border border-slate-900 rounded-lg bg-slate-950">
+                    <table class="w-full text-[11px] text-left text-slate-300 code-font">
+                        <thead class="text-slate-500 uppercase bg-slate-900/40 border-b border-slate-850">
+                            <tr>
+                                <th class="px-3 py-2">Domain/Payload</th>
+                                <th class="px-3 py-2">Threat Status</th>
+                                <th class="px-3 py-2">Action Taken</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function loadPayload(val) {
+            document.getElementById('urlInput').value = val;
+            const con = document.getElementById('console');
+            con.innerHTML += `<span class="text-slate-500">> Selected simulation payload: ${val}</span><br>`;
+            con.scrollTop = con.scrollHeight;
+        }
+
+        async function scanNetwork() {
+            try {
+                const res = await fetch('/api/network-scan');
+                const data = await res.json();
+                document.getElementById('wifiName').innerText = data.wifi_name;
+                document.getElementById('deviceIp').innerText = data.ip_address;
+                document.getElementById('deviceMac').innerText = data.mac_address;
+                
+                const box = document.getElementById('networkStatusBox');
+                const text = document.getElementById('networkText');
+                const vector = document.getElementById('activeVectorText');
+
+                if (data.status === 'vpn') {
+                    text.innerHTML = "🛡️ VPN / ENCRYPTED ROUTE DETECTED";
+                    text.className = "text-xs font-mono text-indigo-400 font-bold mb-3";
+                    box.className = "w-full bg-indigo-950/20 border border-indigo-500/30 rounded-lg p-4 flex flex-col items-center justify-center";
+                    vector.innerHTML = "🔒 VPN/DNS Encrypted Vector";
+                } else {
+                    text.innerHTML = "🌐 STANDARD NETWORK ROUTE ACTIVE";
+                    text.className = "text-xs font-mono text-emerald-400 font-bold mb-3";
+                    box.className = "w-full bg-slate-950 border border-slate-800 rounded-lg p-4 flex flex-col items-center justify-center";
+                    vector.innerHTML = "🔓 Standard Clear Vector";
+                }
+            } catch (e) {}
+        }
+
+        async function autoDiscover() {
+            const token = document.getElementById('userSelect').value;
+            const con = document.getElementById('console');
+            
+            if (!token) { 
+                con.innerHTML += `<span class="text-yellow-500">> [WARNING] Select an Identity before running discovery scan.</span><br>`; 
+                con.scrollTop = con.scrollHeight;
+                return; 
+            }
+            
+            con.innerHTML += `<span class="text-indigo-400">> 📡 Initiating discovery protocol across simulated network vectors...</span><br>`;
+            con.scrollTop = con.scrollHeight;
+            
+            try {
+                const response = await fetch('/proxy/auto-discover', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+                con.innerHTML += `<span class="text-emerald-400">> [NIDS SUCCESS] Auto-Scan complete on ${data.mode_tested} Mode! Matrix updated.</span><br>`;
+            } catch (e) {
+                con.innerHTML += `<span class="text-red-500">> [ERROR] Network probe failed or was rejected.</span><br>`;
+            }
+            con.scrollTop = con.scrollHeight;
+            fetchLogs(); fetchSites();
+        }
+
+        async function visitRealSite() {
+            const token = document.getElementById('userSelect').value;
+            const url = document.getElementById('urlInput').value.trim();
+            const con = document.getElementById('console');
+
+            if (!token || !url) { 
+                con.innerHTML += `<span class="text-yellow-500">> [WARNING] Select Identity and input URL/Payload.</span><br>`; 
+                con.scrollTop = con.scrollHeight;
+                return; 
+            }
+
+            con.innerHTML += `<span class="text-indigo-400">> Inspecting vector request for: ${url} ...</span><br>`;
+            con.scrollTop = con.scrollHeight;
+
+            try {
+                const response = await fetch('/proxy/visit', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: url })
+                });
+                const data = await response.json();
+
+                if (response.status === 200) {
+                    con.innerHTML += `<span class="text-emerald-400">> [CLEAN] Outbound query allowed. Matrix updated.</span><br>`;
+                } else {
+                    con.innerHTML += `<span class="text-red-500">> [BLOCKED] NIDS Guard block triggered. Details: ${data.detail}</span><br>`;
+                }
+            } catch (e) {
+                con.innerHTML += `<span class="text-red-500">> [BLOCKED] request dropped. NIDS Intrusion Defense active.</span><br>`;
+            }
+            con.scrollTop = con.scrollHeight;
+            fetchLogs(); fetchSites();
+        }
+
+        async function fetchLogs() {
+            try {
+                const res = await fetch('/api/logs');
+                const logs = await res.json();
+                const tbody = document.getElementById('logsTableBody');
+                tbody.innerHTML = '';
+                
+                let totalInspected = logs.length;
+                let totalBlocked = 0;
+
+                logs.forEach(log => {
+                    let dom = log.url.replace("https://", "").replace("http://", "");
+                    
+                    let isBlocked = log.action.includes('BLOCKED') || log.status_code === 403;
+                    if (isBlocked) {
+                        totalBlocked++;
+                    }
+
+                    let threatBadge = '';
+                    if (log.threat_level === 'High') {
+                        threatBadge = `<span class="text-red-400 font-bold bg-red-950/40 border border-red-900/50 px-2 py-0.5 rounded text-[9px] tracking-wide">HIGH: ${log.signature}</span>`;
+                    } else if (log.threat_level === 'Medium') {
+                        threatBadge = `<span class="text-yellow-400 font-bold bg-yellow-950/40 border border-yellow-900/50 px-2 py-0.5 rounded text-[9px] tracking-wide">MED: ${log.signature}</span>`;
+                    } else {
+                        threatBadge = `<span class="text-slate-400 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded text-[9px]">CLEAN TRAFFIC</span>`;
+                    }
+
+                    let statusClass = isBlocked ? 'text-red-500 font-bold' : 'text-emerald-400';
+
+                    tbody.innerHTML += `
+                        <tr class="border-b border-slate-900 hover:bg-slate-900/40 transition">
+                            <td class="px-3 py-2 truncate max-w-[140px] text-slate-300" title="${log.url}">${dom}</td>
+                            <td class="px-3 py-2">${threatBadge}</td>
+                            <td class="px-3 py-2 ${statusClass} text-[10px]">${log.action}</td>
+                        </tr>
+                    `;
+                });
+
+                document.getElementById('inspectedCount').innerText = totalInspected;
+                document.getElementById('blockedCount').innerText = totalBlocked;
+
+                const statusIndicator = document.getElementById('nidsStatusIndicator');
+                const statusText = document.getElementById('nidsStatusText');
+
+                if (totalBlocked > 0) {
+                    statusIndicator.className = "h-3 w-3 rounded-full bg-red-500 animate-pulse";
+                    statusText.innerText = "THREATS BLOCKED";
+                    statusText.className = "text-base font-bold text-red-500 animate-pulse";
+                } else {
+                    statusIndicator.className = "h-3 w-3 rounded-full bg-emerald-500 animate-pulse";
+                    statusText.innerText = "ACTIVE & SECURE";
+                    statusText.className = "text-base font-bold text-emerald-400";
+                }
+
+            } catch (e) {}
+        }
+
+        async function fetchSites() {
+            try {
+                const res = await fetch('/api/sites');
+                const sites = await res.json();
+                const container = document.getElementById('sitesDirectory');
+                container.innerHTML = '';
+                
+                for (const [domain, data] of Object.entries(sites)) {
+                    let modes = data.working_modes;
+                    let badge = '';
+                    if (modes.includes('Standard') && modes.includes('VPN/DNS')) {
+                        badge = '<span class="bg-blue-950/60 text-blue-400 border border-blue-900/50 text-[9px] px-2 py-0.5 rounded font-bold shadow-md">Dual Compatible</span>';
+                    } else if (modes.includes('VPN/DNS')) {
+                        badge = '<span class="bg-indigo-950/60 text-indigo-400 border border-indigo-900/50 text-[9px] px-2 py-0.5 rounded font-bold shadow-md">VPN Interface Required</span>';
+                    } else {
+                        badge = '<span class="bg-emerald-950/60 text-emerald-450 text-emerald-400 border border-emerald-900/50 text-[9px] px-2 py-0.5 rounded font-bold shadow-md">Clear Channel</span>';
+                    }
+                    container.innerHTML += `<div class="flex justify-between items-center p-2.5 border-b border-slate-900/60 hover:bg-slate-900/30 transition rounded"><span class="text-slate-350 font-bold">${domain}</span> ${badge}</div>`;
+                }
+            } catch (e) {}
+        }
+    </script>
+</body>
+</html>
